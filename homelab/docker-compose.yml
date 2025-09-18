@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  atlantis:
+    build: .
+    container_name: atlantis
+    ports:
+      - "4141:4141"
+    environment:
+      - ATLANTIS_GH_USER=${GITHUB_USER}
+      - ATLANTIS_GH_TOKEN=${GITHUB_TOKEN}
+      - ATLANTIS_GH_WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - ATLANTIS_REPO_ALLOWLIST=github.com/${GITHUB_USER}/infra-terraform
+      - ATLANTIS_ATLANTIS_URL=https://atlantis.thepages.house
+      - ATLANTIS_PORT=4141
+      - AWS_REGION=us-east-1
+      # Minimal IAM user credentials (can only assume roles)
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      # Role ARN for Atlantis to assume
+      - ATLANTIS_ASSUME_ROLE_ARN=${ATLANTIS_ASSUME_ROLE_ARN}
+      # Note: Role assumption will be handled via atlantis.yaml workflow
+      - ATLANTIS_DEFAULT_TF_VERSION=v1.11.4
+      - ATLANTIS_REPO_CONFIG=/etc/atlantis/server-atlantis.yaml
+      - ATLANTIS_AUTODISCOVER_MODE=disabled
+    volumes:
+      - atlantis-data:/atlantis-data
+      - ./server-atlantis.yaml:/etc/atlantis/server-atlantis.yaml:ro
+      # Uncomment to use AWS CLI credentials from host
+      # - ~/.aws:/home/atlantis/.aws:ro
+    restart: unless-stopped
+    networks:
+      - atlantis
+
+volumes:
+  atlantis-data:
+
+networks:
+  atlantis:
+    driver: bridge

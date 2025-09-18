@@ -1,0 +1,97 @@
+version: 3
+
+projects:
+  - name: security-iam-atlantis
+    dir: environments/production/security/iam/atlantis
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: security-iam-xds-control-plane
+    dir: environments/production/security/iam/xds-control-plane
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+    execution_order_group: 1
+  - name: security-ssl-certificate-nickpage-tech
+    dir: environments/production/security/ssl-certificate/nickpage-tech
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+    execution_order_group: 1
+  - name: storage-ecr-nickpage-tech
+    dir: environments/production/storage/ecr/nickpage-tech
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: security-github-nickpage-tech
+    dir: environments/production/security/github-deployment/nickpage-tech
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: networking-vpc
+    dir: environments/production/networking/vpc
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: platform-ecs-cluster
+    dir: environments/production/platform/ecs-cluster
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: platform-alb
+    dir: environments/production/platform/alb
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+    execution_order_group: 2
+  - name: storage-ecr-envoy-front
+    dir: environments/production/storage/ecr/envoy-front
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: storage-ecr-envoy-ingress
+    dir: environments/production/storage/ecr/envoy-ingress
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: storage-ecr-envoy-egress
+    dir: environments/production/storage/ecr/envoy-egress
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: applications-envoy-front
+    dir: environments/production/applications/envoy-front
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: applications-nickpage-tech
+    dir: environments/production/applications/nickpage-tech
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: storage-ecr-xds-control-plane
+    dir: environments/production/storage/ecr/xds-control-plane
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+  - name: applications-xds-control-plane
+    dir: environments/production/applications/xds-control-plane
+    autoplan:
+      enabled: false
+    workflow: terragrunt
+    execution_order_group: 2
+  - name: routing-envoy-routes
+    dir: environments/production/routing/envoy-routes
+    autoplan:
+      enabled: true  # Auto-plan on route changes for quick feedback
+      when_modified: ["**/*.hcl", "**/*.tf", "**/*.yaml", "**/*.yml"]
+    workflow: terragrunt
+
+workflows:
+  terragrunt:
+    plan:
+      steps:
+        - run: terragrunt plan -var="atlantis_assume_role_arn=${ATLANTIS_ASSUME_ROLE_ARN}" -input=false -no-color -out=$PLANFILE
+    apply:
+      steps:
+        - run: terragrunt apply -auto-approve -no-color $PLANFILE

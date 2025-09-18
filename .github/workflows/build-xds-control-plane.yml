@@ -1,0 +1,107 @@
+name: Build and Push xDS Control Plane
+
+on:
+  push:
+    paths:
+      - 'containers/xds-control-plane/**'
+      - '.github/workflows/build-xds-control-plane.yml'
+  pull_request:
+    paths:
+      - 'containers/xds-control-plane/**'
+      - '.github/workflows/build-xds-control-plane.yml'
+
+env:
+  AWS_REGION: us-east-1
+  ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+  CONTAINER_NAME: xds-control-plane
+
+jobs:
+  build-xds-control-plane:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+          cache-dependency-path: containers/${{ env.CONTAINER_NAME }}/go.sum
+
+      - name: Cache Go modules
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ runner.os }}-go-${{ hashFiles('containers/xds-control-plane/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Download Go dependencies and generate go.sum
+        working-directory: containers/${{ env.CONTAINER_NAME }}
+        run: |
+          go mod tidy
+          go mod download
+          go mod verify
+
+      - name: Run Go tests (if any)
+        working-directory: containers/${{ env.CONTAINER_NAME }}
+        run: |
+          if [ -n "$(find . -name '*_test.go' 2>/dev/null)" ]; then
+            echo "Running Go tests..."
+            go test ./...
+          else
+            echo "No Go tests found, skipping test step"
+          fi
+
+      - name: Build container image
+        working-directory: containers/${{ env.CONTAINER_NAME }}
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          # Build image with Go multi-stage build
+          docker build -t ${{ env.CONTAINER_NAME }}:$IMAGE_TAG .
+          echo "✅ Built ${{ env.CONTAINER_NAME }}:$IMAGE_TAG successfully"
+
+      - name: Configure AWS credentials (main branch only)
+        if: github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ env.ACCOUNT_ID }}:role/github-infra-terraform
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR (main branch only)
+        if: github.ref == 'refs/heads/main'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag and push to ECR (main branch only)
+        if: github.ref == 'refs/heads/main'
+        working-directory: containers/${{ env.CONTAINER_NAME }}
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          # Tag for ECR
+          docker tag ${{ env.CONTAINER_NAME }}:$IMAGE_TAG $ECR_REGISTRY/${{ env.CONTAINER_NAME }}:$IMAGE_TAG
+          docker tag ${{ env.CONTAINER_NAME }}:$IMAGE_TAG $ECR_REGISTRY/${{ env.CONTAINER_NAME }}:latest
+
+          # Push to ECR
+          docker push $ECR_REGISTRY/${{ env.CONTAINER_NAME }}:$IMAGE_TAG
+          docker push $ECR_REGISTRY/${{ env.CONTAINER_NAME }}:latest
+          echo "✅ Pushed ${{ env.CONTAINER_NAME }} to ECR with tags: $IMAGE_TAG, latest"
+
+      - name: Output image details
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "🚀 xDS Control Plane container successfully built and pushed!"
+          echo "📦 Image: ${{ env.ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.CONTAINER_NAME }}:${{ github.sha }}"
+          echo "🏷️  Latest: ${{ env.ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.CONTAINER_NAME }}:latest"

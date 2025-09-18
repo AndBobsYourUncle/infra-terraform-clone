@@ -1,0 +1,29 @@
+# Multi-Domain Envoy Configuration
+# Future-ready structure with current functionality
+
+virtual_hosts:
+  - name: "nickpage-tech"
+    domains: ["nickpage.tech", "www.nickpage.tech", "*.nickpage.tech", "*"]
+    routes:
+      - name: "default-route"
+        match:
+          prefix: "/"
+        route:
+          cluster: "nickpage-tech.production.local"
+          timeout: "30s"
+
+clusters:
+  - name: "nickpage-tech.production.local"
+    connect_timeout: "30s"
+    type: "STRICT_DNS"
+    dns_lookup_family: "V4_ONLY"
+    lb_policy: "ROUND_ROBIN"
+    load_assignment:
+      cluster_name: "nickpage-tech.production.local"
+      endpoints:
+        - lb_endpoints:
+            - endpoint:
+                address:
+                  socket_address:
+                    address: "nickpage-tech.production.local"
+                    port_value: 8000

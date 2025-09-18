@@ -1,0 +1,16 @@
+.claude/
+
+# Go build artifacts
+containers/xds-control-plane/server
+**/server
+*.exe
+
+# Terraform artifacts
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+
+# IDE files
+.vscode/
+.idea/

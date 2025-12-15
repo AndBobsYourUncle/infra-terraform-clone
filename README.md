@@ -2,7 +2,7 @@
 
 **Production Site**: [https://nickpage.tech](https://nickpage.tech)
 
-This repository demonstrates enterprise-grade cloud architecture patterns using Terragrunt + Terraform on AWS. Features include an Envoy service mesh with dynamic xDS routing, GitOps automation with Atlantis, and production-ready security with Cloudflare integration.
+This repository demonstrates enterprise-grade cloud architecture patterns using Terragrunt + Terraform on AWS. Features include an Envoy service mesh with dynamic xDS routing, GitOps automation with Atlantis, and production-ready security with Cloudflare integration. This was cloned from a live repositry that remains private, and is actually quite out of date with all the improvements that are there now. While I can't share that repository because it the underlying infra for a few projects in the works, I can definitely outline some of them conversationally.
 
 ## Key Features
 
